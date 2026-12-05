@@ -32,7 +32,7 @@ from app.intake.collector import (  # noqa: E402
     collect_quotes_from_imap,
     collect_quotes_from_sample,
 )
-from app.mock_db import RFQStatus, db  # noqa: E402
+from app.mock_db import MockDatabase, StatusError  # noqa: E402
 
 
 def parse_args():
@@ -76,6 +76,7 @@ def parse_args():
 
 
 def print_db_status():
+    db = MockDatabase()
     print("=" * 60)
     print("MOCK DATABASE - RFQ STATUS")
     print("Pipeline: REQUEST_RECEIVED -> RFQ_DRAFTED -> RFQ_SENT -> QUOTES_RECEIVED -> COMPARED -> PO_APPROVED")
@@ -85,7 +86,8 @@ def print_db_status():
         print("No RFQ records in database.")
         return
     for r in rfqs:
-        print(f"RFQ ID:                    {r.rfq_id}")
+        print(f"Purchase request:          {r.pr_number}")
+        print(f"RFQ ID:                    {r.rfq_id or '-'}")
         print(f"Title:                     {r.title}")
         print(f"Buyer:                     {r.buyer}")
         print(f"Status:                    {r.status}")
@@ -101,6 +103,7 @@ def print_db_status():
 def main():
     args = parse_args()
 
+    db = MockDatabase()
     if args.status:
         print_db_status()
         return 0
@@ -136,12 +139,16 @@ def main():
     else:
         sample_path = args.source if args.source else (ROOT / "data" / "quotes")
         print(f"[*] Mode: Local source collection from {sample_path}")
-        result = collect_quotes_from_sample(
-            sample_dir=sample_path,
-            archive_base=args.archive,
-            database=db,
-            rfq_id=args.rfq,
-        )
+        try:
+            result = collect_quotes_from_sample(
+                sample_dir=sample_path,
+                archive_base=args.archive,
+                database=db,
+                rfq_id=args.rfq,
+            )
+        except StatusError as e:
+            print(f"[!] {e}. Draft the RFQ and mark it sent first.", file=sys.stderr)
+            return 1
         print(f"[+] RFQ:                   {result['rfq_id']}")
         print(f"[+] Status updated to:     {result['status']}")
         print(f"[+] Quotes received count: {result['number_of_quotes_received']}")

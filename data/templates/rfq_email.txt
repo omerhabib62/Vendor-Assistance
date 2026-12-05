@@ -1,0 +1,30 @@
+From: {{sender_name}} <{{sender_email}}>
+To: {{supplier_emails}}
+Subject: {{rfq_number}} - Request for Quotation: {{title}}
+
+Dear Supplier,
+
+{{buyer_company}} invites your quotation for the items below.
+
+RFQ No: {{rfq_number}}
+RFQ Date: {{rfq_date}}
+Last date for quotations: {{deadline}}
+Department: {{department}}
+Reference: {{pr_number}}
+Currency: {{currency}}
+Delivery to: {{delivery_location}}
+
+{{items_table}}
+
+Please quote:
+- Unit price and line total for each item, inclusive of GST
+- Grand total
+- Payment terms
+- Delivery period
+- Quotation validity (minimum {{validity_days}} days)
+
+Regards,
+{{sender_name}}
+{{sender_title}}
+{{buyer_company}}
+{{sender_email}} | {{sender_phone}}

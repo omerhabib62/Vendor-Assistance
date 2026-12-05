@@ -18,7 +18,8 @@ from app.intake.collector import (
     safe_filename,
     save_quote_to_archive,
 )
-from app.mock_db import MockDatabase, RFQRecord, RFQStatus, PIPELINE_STAGES
+from app.mock_db import PIPELINE_STAGES, MockDatabase, RFQStatus, StatusError
+from app.rfq.draft import create_draft, mark_sent
 
 
 @pytest.fixture
@@ -57,16 +58,18 @@ def test_extract_rfq_ref():
 
 
 def test_mock_database_initialization(mock_database):
-    """Initial mock DB should seed default RFQ in RFQ_SENT state."""
-    rfq = mock_database.get_rfq("RFQ-SWH-2026-014")
-    assert rfq is not None
-    assert rfq.status == RFQStatus.RFQ_SENT.value
+    """Initial mock DB: the sample purchase request has not been drafted yet."""
+    rfq = mock_database.get_request("PR-2026-101")
+    assert rfq.status == RFQStatus.REQUEST_RECEIVED.value
+    assert rfq.rfq_id is None
     assert rfq.number_of_quotes_received == 0
 
 
 def test_collect_quotes_from_sample(temp_dir, mock_database):
     """Step 3a test: collect replies (text and PDF), save to archive/<rfq_id>/, and update DB."""
     archive_dir = temp_dir / "archive"
+    create_draft(mock_database, "PR-2026-101", archive_base=archive_dir)
+    mark_sent(mock_database, "PR-2026-101")
     sample_dir = Path(__file__).resolve().parent.parent / "data" / "quotes"
 
     result = collect_quotes_from_sample(
@@ -101,28 +104,18 @@ def test_collect_quotes_from_sample(temp_dir, mock_database):
     assert "pdf" in types
 
 
-def test_pipeline_transitions(mock_database):
-    """Test full status transitions from REQUEST_RECEIVED to PO_APPROVED."""
-    rfq_id = "RFQ-TEST-2026-001"
-    # Step 1: REQUEST_RECEIVED
-    r1 = mock_database.create_rfq(rfq_id=rfq_id, status=RFQStatus.REQUEST_RECEIVED)
-    assert r1.status == "REQUEST_RECEIVED"
+def test_pipeline_transitions(mock_database, temp_dir):
+    """One step at a time; no skipping and no going back."""
+    record = mock_database.get_request("PR-2026-087")
+    with pytest.raises(StatusError):
+        mark_sent(mock_database, record.pr_number)
+    record = create_draft(mock_database, record.pr_number, archive_base=temp_dir / "archive")
+    assert record.rfq_id.endswith("-015")  # 014 is reserved for the sample request
+    with pytest.raises(StatusError):
+        mock_database.advance(record, RFQStatus.COMPARED)
+    assert mark_sent(mock_database, record.pr_number).status == "RFQ_SENT"
 
-    # Step 2: RFQ_DRAFTED -> RFQ_SENT
-    r2 = mock_database.update_status(rfq_id, RFQStatus.RFQ_DRAFTED)
-    assert r2.status == "RFQ_DRAFTED"
-    r3 = mock_database.update_status(rfq_id, RFQStatus.RFQ_SENT)
-    assert r3.status == "RFQ_SENT"
 
-    # Step 3a: QUOTES_RECEIVED
-    r4 = mock_database.update_status(rfq_id, RFQStatus.QUOTES_RECEIVED, quotes_received=3)
-    assert r4.status == "QUOTES_RECEIVED"
-    assert r4.number_of_quotes_received == 3
-
-    # Step 4: COMPARED
-    r5 = mock_database.update_status(rfq_id, RFQStatus.COMPARED)
-    assert r5.status == "COMPARED"
-
-    # Step 5: PO_APPROVED
-    r6 = mock_database.update_status(rfq_id, RFQStatus.PO_APPROVED)
-    assert r6.status == "PO_APPROVED"
+def test_unapproved_request_cannot_be_drafted(mock_database, temp_dir):
+    with pytest.raises(StatusError):
+        create_draft(mock_database, "PR-2026-088", archive_base=temp_dir / "archive")

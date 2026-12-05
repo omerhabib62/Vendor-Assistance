@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.intake.files import safe_filename, write_unique
-from app.mock_db import MockDatabase, QuoteRecord, RFQStatus, db as default_db
+from app.mock_db import MockDatabase, QuoteRecord
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 ARCHIVE_DIR = ROOT / "archive"
@@ -87,7 +87,7 @@ def collect_quotes_from_sample(
     Picks up replies (text and PDF), saves to archive/<rfq_id>/, and updates mock DB.
     """
     s_dir = Path(sample_dir) if sample_dir else ROOT / "data" / "quotes"
-    db_inst = database or default_db
+    db_inst = database or MockDatabase()
 
     if not s_dir.exists():
         raise FileNotFoundError(f"Sample directory not found: {s_dir}")
@@ -130,12 +130,7 @@ def collect_quotes_from_sample(
         saved_records.append(rec)
 
     # Update the mock database: status -> QUOTES_RECEIVED, number of quotes received
-    updated_rfq = db_inst.update_status(
-        rfq_id=rfq_id,
-        status=RFQStatus.QUOTES_RECEIVED,
-        quotes_received=len(saved_records),
-        new_quotes=saved_records,
-    )
+    updated_rfq = db_inst.add_quotes(rfq_id, saved_records)
 
     return {
         "rfq_id": rfq_id,
@@ -164,7 +159,7 @@ def collect_quotes_from_imap(
     if not imap_user or not imap_pass:
         raise ValueError("IMAP_USER and IMAP_PASSWORD environment variables are required for IMAP collection")
 
-    db_inst = database or default_db
+    db_inst = database or MockDatabase()
     base = Path(archive_base) if archive_base else ARCHIVE_DIR
 
     box = imaplib.IMAP4_SSL(imap_host)
@@ -239,14 +234,12 @@ def collect_quotes_from_imap(
         box.logout()
 
     # Update database for each affected RFQ
-    results = {}
+    results, not_recorded = {}, []
     for rfq_ref, recs in collected_by_rfq.items():
-        updated = db_inst.update_status(
-            rfq_id=rfq_ref,
-            status=RFQStatus.QUOTES_RECEIVED,
-            quotes_received=len(recs),
-            new_quotes=recs,
-        )
+        if not db_inst.can_receive_quotes(rfq_ref):
+            not_recorded.append(rfq_ref)  # files stay in the archive; status is not forced
+            continue
+        updated = db_inst.add_quotes(rfq_ref, recs)
         results[rfq_ref] = {
             "rfq_id": rfq_ref,
             "status": updated.status,
@@ -260,4 +253,5 @@ def collect_quotes_from_imap(
         "total_emails_processed": len(unseen_ids),
         "total_files_archived": len(saved_paths),
         "rfqs": results,
+        "not_recorded": not_recorded,
     }

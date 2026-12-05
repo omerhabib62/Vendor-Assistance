@@ -1,24 +1,169 @@
 {
-  "version": 1,
-  "pipeline": [
-    "REQUEST_RECEIVED",
-    "RFQ_DRAFTED",
-    "RFQ_SENT",
-    "QUOTES_RECEIVED",
-    "COMPARED",
-    "PO_APPROVED"
-  ],
-  "updated_at": "2026-12-05T13:04:38+00:00",
-  "rfqs": {
-    "RFQ-SWH-2026-014": {
-      "rfq_id": "RFQ-SWH-2026-014",
-      "title": "Request for Quotation: Medical Consumables",
-      "buyer": "Saahil Welfare Hospital",
-      "status": "RFQ_SENT",
-      "number_of_quotes_received": 0,
-      "quotes": [],
-      "created_at": "2026-12-05T13:04:38+00:00",
-      "updated_at": "2026-12-05T13:04:38+00:00"
+  "version": 2,
+  "company": {
+    "name": "Saahil Welfare Hospital",
+    "sender_name": "Procurement Office",
+    "sender_title": "Procurement Officer",
+    "sender_email": "procurement@saahil-hospital.example",
+    "sender_phone": "+92 300 1234567",
+    "delivery_location": "Central Store, Saahil Welfare Hospital, Korangi, Karachi",
+    "rfq_prefix": "RFQ-SWH",
+    "last_rfq_number": 13
+  },
+  "suppliers": [
+    {
+      "name": "Al-Noor Medical Traders",
+      "email": "sales@alnoor-medical.example",
+      "category": "Medical"
+    },
+    {
+      "name": "MedLine Surgical Supplies",
+      "email": "quotes@medline-surgical.example",
+      "category": "Medical"
+    },
+    {
+      "name": "Crescent Pharma Distributors",
+      "email": "info@crescent-pharma.example",
+      "category": "Medical"
+    },
+    {
+      "name": "Techno Traders",
+      "email": "sales@techno.example",
+      "category": "IT",
+      "active": true
+    },
+    {
+      "name": "Bright Supplies",
+      "email": "info@bright.example",
+      "category": "IT",
+      "active": true
+    },
+    {
+      "name": "Metro IT Solutions",
+      "email": "quote@metroit.example",
+      "category": "IT",
+      "active": true
+    },
+    {
+      "name": "Paper Hub",
+      "email": "orders@paperhub.example",
+      "category": "Stationery",
+      "active": true
+    },
+    {
+      "name": "Old Vendor Co",
+      "email": "old@vendor.example",
+      "category": "IT",
+      "active": false
     }
-  }
+  ],
+  "rfqs": [
+    {
+      "pr_number": "PR-2026-101",
+      "title": "Medical Consumables",
+      "buyer": "Saahil Welfare Hospital",
+      "department": "Central Store",
+      "category": "Medical",
+      "currency": "PKR",
+      "items": [
+        {
+          "description": "Surgical gloves, latex, powder-free, size 7.5",
+          "unit": "Box of 100",
+          "quantity": 200
+        },
+        {
+          "description": "Disposable syringe 5 ml with needle",
+          "unit": "Box of 100",
+          "quantity": 150
+        },
+        {
+          "description": "Face mask, 3-ply, ear-loop",
+          "unit": "Box of 50",
+          "quantity": 300
+        },
+        {
+          "description": "Hand sanitizer, 70% alcohol, 500 ml",
+          "unit": "Bottle",
+          "quantity": 120
+        },
+        {
+          "description": "Gauze roll, 10 cm x 4 m",
+          "unit": "Roll",
+          "quantity": 400
+        }
+      ],
+      "status": "REQUEST_RECEIVED",
+      "history": [
+        {
+          "status": "REQUEST_RECEIVED",
+          "at": "2026-12-01T05:05:00+00:00",
+          "note": "Purchase request received"
+        }
+      ],
+      "created_at": "2026-12-01T05:05:00+00:00",
+      "updated_at": "2026-12-01T05:05:00+00:00",
+      "reserved_rfq_id": "RFQ-SWH-2026-014"
+    },
+    {
+      "pr_number": "PR-2026-087",
+      "title": "IT Equipment",
+      "buyer": "Saahil Welfare Hospital",
+      "department": "IT Department",
+      "category": "IT",
+      "currency": "PKR",
+      "items": [
+        {
+          "description": "Laptop 14 inch (Core i5, 16GB, 512GB SSD)",
+          "unit": "pcs",
+          "quantity": 10
+        },
+        {
+          "description": "Wireless mouse",
+          "unit": "pcs",
+          "quantity": 10
+        },
+        {
+          "description": "Laptop bag 15 inch",
+          "unit": "pcs",
+          "quantity": 10
+        }
+      ],
+      "status": "REQUEST_RECEIVED",
+      "history": [
+        {
+          "status": "REQUEST_RECEIVED",
+          "at": "2026-12-01T05:05:00+00:00",
+          "note": "Purchase request received"
+        }
+      ],
+      "created_at": "2026-12-01T05:05:00+00:00",
+      "updated_at": "2026-12-01T05:05:00+00:00"
+    },
+    {
+      "pr_number": "PR-2026-088",
+      "title": "Stationery",
+      "buyer": "Saahil Welfare Hospital",
+      "department": "Admin",
+      "category": "Stationery",
+      "currency": "PKR",
+      "items": [
+        {
+          "description": "A4 paper, 80gsm",
+          "unit": "boxes",
+          "quantity": 40
+        }
+      ],
+      "status": "REQUEST_RECEIVED",
+      "history": [
+        {
+          "status": "REQUEST_RECEIVED",
+          "at": "2026-12-01T05:05:00+00:00",
+          "note": "Purchase request received"
+        }
+      ],
+      "created_at": "2026-12-01T05:05:00+00:00",
+      "updated_at": "2026-12-01T05:05:00+00:00",
+      "approved": false
+    }
+  ]
 }

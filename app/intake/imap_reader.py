@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from app.intake.files import safe_filename as _safe, write_unique
-from app.mock_db import QuoteRecord, RFQStatus, db as default_db
+from app.mock_db import MockDatabase, QuoteRecord
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 ARCHIVE_DIR = ROOT / "archive"
@@ -50,7 +50,7 @@ def fetch_unread(out_dir: Path, archive_base: Optional[Path] = None, database=No
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     base_archive = Path(archive_base) if archive_base else ARCHIVE_DIR
-    mock_db = database or default_db
+    mock_db = database or MockDatabase()
 
     saved: list[Path] = []
     quotes_by_rfq: dict[str, list[QuoteRecord]] = {}
@@ -138,12 +138,8 @@ def fetch_unread(out_dir: Path, archive_base: Optional[Path] = None, database=No
 
         # Update mock database for collected quotes
         for rfq_id, q_list in quotes_by_rfq.items():
-            mock_db.update_status(
-                rfq_id=rfq_id,
-                status=RFQStatus.QUOTES_RECEIVED,
-                quotes_received=len(q_list),
-                new_quotes=q_list,
-            )
+            if q_list and mock_db.can_receive_quotes(rfq_id):
+                mock_db.add_quotes(rfq_id, q_list)
 
     finally:
         box.logout()
