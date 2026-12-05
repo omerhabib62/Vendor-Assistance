@@ -1,0 +1,20 @@
+QUOTATION
+
+Supplier: Al-Karam Office Supplies
+Date: 12 November 2026
+Reference: AK-2026-114
+
+Item                        Qty     Unit Price (PKR)
+-------------------------------------------------------
+Executive revolving chair   20      8,500
+Office desk 4ft             10      22,000
+Laser printer A4            5       45,000
+-------------------------------------------------------
+Total                               615,000
+
+All prices are in PKR and exclusive of GST.
+Payment terms: 30 days
+Delivery: 2 weeks after order confirmation
+Validity: 30 days
+
+For Al-Karam Office Supplies
