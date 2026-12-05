@@ -1,0 +1,35 @@
+{
+  "company": {
+    "name": "Karachi Tech Labs",
+    "sender_name": "Areeba Khan",
+    "sender_title": "Procurement Officer",
+    "sender_email": "procurement@kttlabs.example",
+    "sender_phone": "+92 300 1234567",
+    "delivery_location": "Karachi Office, Block 7"
+  },
+  "suppliers": [
+    {"id": "S-01", "name": "Techno Traders", "email": "sales@techno.example", "category": "IT", "active": true},
+    {"id": "S-02", "name": "Bright Supplies", "email": "info@bright.example", "category": "IT", "active": true},
+    {"id": "S-03", "name": "Metro IT Solutions", "email": "quote@metroit.example", "category": "IT", "active": true},
+    {"id": "S-04", "name": "Paper Hub", "email": "orders@paperhub.example", "category": "Stationery", "active": true},
+    {"id": "S-05", "name": "Old Vendor Co", "email": "old@vendor.example", "category": "IT", "active": false}
+  ],
+  "purchase_requests": [
+    {"pr_number": "PR-2026-087", "department": "IT Department", "category": "IT", "status": "Approved",
+     "currency": "PKR",
+     "items": [
+       {"description": "Laptop 14 inch (Core i5, 16GB, 512GB SSD)", "unit": "pcs", "quantity": 10},
+       {"description": "Wireless mouse", "unit": "pcs", "quantity": 10},
+       {"description": "Laptop bag 15 inch", "unit": "pcs", "quantity": 10}
+     ]},
+    {"pr_number": "PR-2026-088", "department": "Admin", "category": "Stationery", "status": "Pending approval",
+     "currency": "PKR",
+     "items": [{"description": "A4 paper, 80gsm", "unit": "boxes", "quantity": 40}]},
+    {"pr_number": "PR-2026-080", "department": "Finance", "category": "IT", "status": "RFQ sent",
+     "currency": "PKR",
+     "items": [{"description": "Printer toner", "unit": "pcs", "quantity": 6}]}
+  ],
+  "rfqs": [
+    {"rfq_number": "RFQ-2026-014", "pr_number": "PR-2026-080", "status": "Sent", "date": "2026-12-01"}
+  ]
+}
