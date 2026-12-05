@@ -6,15 +6,17 @@ raw model output, comparison result, and approval (who/when). Nothing is ever se
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from app.engine.compare import compare
+from app.export.xlsx import build_comparative_workbook
 from app.extract.extractor import extract_quote, extract_rfq, sha256_file
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -100,6 +102,16 @@ def get_run(run_id: str):
     if not p.exists():
         raise HTTPException(404, "Run not found")
     return json.loads(p.read_text(encoding="utf-8"))
+
+
+@app.get("/api/runs/{run_id}/export.xlsx")
+def export_xlsx(run_id: str):
+    record = get_run(run_id)
+    ref = re.sub(r"[^A-Za-z0-9._-]+", "_", record["rfq"]["parsed"]["rfq_ref"])
+    return Response(
+        build_comparative_workbook(record),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="comparative-statement-{ref}.xlsx"'})
 
 
 @app.post("/api/runs/{run_id}/approve")
