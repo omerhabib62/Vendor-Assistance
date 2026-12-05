@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "pipeline": [
+    "REQUEST_RECEIVED",
+    "RFQ_DRAFTED",
+    "RFQ_SENT",
+    "QUOTES_RECEIVED",
+    "COMPARED",
+    "PO_APPROVED"
+  ],
+  "updated_at": "2026-12-05T13:04:38+00:00",
+  "rfqs": {
+    "RFQ-SWH-2026-014": {
+      "rfq_id": "RFQ-SWH-2026-014",
+      "title": "Request for Quotation: Medical Consumables",
+      "buyer": "Saahil Welfare Hospital",
+      "status": "RFQ_SENT",
+      "number_of_quotes_received": 0,
+      "quotes": [],
+      "created_at": "2026-12-05T13:04:38+00:00",
+      "updated_at": "2026-12-05T13:04:38+00:00"
+    }
+  }
+}

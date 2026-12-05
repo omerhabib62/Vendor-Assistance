@@ -3,5 +3,7 @@ __pycache__/
 .pytest_cache/
 runs/*
 !runs/.gitkeep
+archive/*
+!archive/.gitkeep
 .env
 EXTRACTION_MODE=*
