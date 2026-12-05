@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Email collector script for Step 3a – Collect quotes.
+"""Email collector script for Step 3a - Collect quotes.
 
 Suppliers reply to the RFQ by email (text or PDF attachment).
 This script picks up the replies and saves them in the archive under the RFQ number
@@ -9,7 +9,7 @@ It then updates the mock database:
   number of quotes received -> <count>
 
 Pipeline flow:
-REQUEST_RECEIVED → RFQ_DRAFTED → RFQ_SENT → QUOTES_RECEIVED → COMPARED → PO_APPROVED
+REQUEST_RECEIVED -> RFQ_DRAFTED -> RFQ_SENT -> QUOTES_RECEIVED -> COMPARED -> PO_APPROVED
 
 Usage (cmd):
   python scripts\\email_collector.py --sample
@@ -78,7 +78,7 @@ def parse_args():
 def print_db_status():
     print("=" * 60)
     print("MOCK DATABASE - RFQ STATUS")
-    print("Pipeline: REQUEST_RECEIVED → RFQ_DRAFTED → RFQ_SENT → QUOTES_RECEIVED → COMPARED → PO_APPROVED")
+    print("Pipeline: REQUEST_RECEIVED -> RFQ_DRAFTED -> RFQ_SENT -> QUOTES_RECEIVED -> COMPARED -> PO_APPROVED")
     print("=" * 60)
     rfqs = db.list_rfqs()
     if not rfqs:
@@ -106,8 +106,8 @@ def main():
         return 0
 
     print("=" * 60)
-    print("Step 3a – Collect quotes")
-    print("Pipeline: REQUEST_RECEIVED → RFQ_DRAFTED → RFQ_SENT → QUOTES_RECEIVED → COMPARED → PO_APPROVED")
+    print("Step 3a - Collect quotes")
+    print("Pipeline: REQUEST_RECEIVED -> RFQ_DRAFTED -> RFQ_SENT -> QUOTES_RECEIVED -> COMPARED -> PO_APPROVED")
     print("=" * 60)
 
     # Determine collection mode
@@ -130,17 +130,9 @@ def main():
                 print(f"[+] Quotes received count:   {info['number_of_quotes_received']}")
                 print(f"[+] Archive folder:          {info['archive_directory']}")
         except Exception as e:
-            print(f"[!] IMAP collection failed: {e}")
-            print("[*] Falling back to sample quotes...")
-            result = collect_quotes_from_sample(
-                archive_base=args.archive,
-                database=db,
-                rfq_id=args.rfq,
-            )
-            print(f"[+] RFQ:                   {result['rfq_id']}")
-            print(f"[+] Status updated to:     {result['status']}")
-            print(f"[+] Quotes received count: {result['number_of_quotes_received']}")
-            print(f"[+] Archive folder:        {result['archive_directory']}")
+            print(f"[!] IMAP collection failed: {e}", file=sys.stderr)
+            print("[!] Nothing was collected. For sample data run with --sample.", file=sys.stderr)
+            return 1
     else:
         sample_path = args.source if args.source else (ROOT / "data" / "quotes")
         print(f"[*] Mode: Local source collection from {sample_path}")

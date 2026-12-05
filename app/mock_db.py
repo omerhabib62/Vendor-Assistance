@@ -14,7 +14,8 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_DB_PATH = ROOT / "data" / "mock_db.json"
+DEFAULT_DB_PATH = ROOT / "data" / "mock_db.json"          # local state, not tracked
+EXAMPLE_DB_PATH = ROOT / "data" / "mock_db.example.json"  # tracked starting data
 
 
 class RFQStatus(str, Enum):
@@ -67,14 +68,11 @@ class MockDatabase:
         self.load()
 
     def load(self) -> None:
-        if self.db_path.exists():
-            try:
-                data = json.loads(self.db_path.read_text(encoding="utf-8"))
-                self.rfqs = {k: RFQRecord(**v) for k, v in data.get("rfqs", {}).items()}
-                return
-            except Exception:
-                pass
-        # If DB doesn't exist yet, seed with default RFQ in RFQ_SENT status
+        source = self.db_path if self.db_path.exists() else EXAMPLE_DB_PATH
+        if source.exists():
+            data = json.loads(source.read_text(encoding="utf-8"))
+            self.rfqs = {k: RFQRecord(**v) for k, v in data.get("rfqs", {}).items()}
+            return
         self.seed_defaults()
 
     def seed_defaults(self) -> None:

@@ -14,21 +14,17 @@ import email.header
 import imaplib
 import os
 import re
-import shutil
 from email.message import Message
 from pathlib import Path
 from typing import List, Optional
 
+from app.intake.files import safe_filename as _safe, write_unique
 from app.mock_db import QuoteRecord, RFQStatus, db as default_db
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 ARCHIVE_DIR = ROOT / "archive"
 DEFAULT_RFQ = "RFQ-SWH-2026-014"
 RFQ_PATTERN = re.compile(r"(RFQ-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)", re.IGNORECASE)
-
-
-def _safe(name: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", name)[:80]
 
 
 def _extract_rfq(text: str, default: str = DEFAULT_RFQ) -> str:
@@ -93,14 +89,13 @@ def fetch_unread(out_dir: Path, archive_base: Optional[Path] = None, database=No
             if pdfs:  # quote is in the PDF; body is just a cover note
                 for part in pdfs:
                     fname = f"{prefix}{_safe(part.get_filename())}"
-                    ap = out_dir / fname
                     content = part.get_payload(decode=True) or b""
-                    ap.write_bytes(content)
+                    ap = write_unique(out_dir, fname, content)
                     saved.append(ap)
 
                     # Archive copy
-                    arch_p = rfq_archive / fname
-                    arch_p.write_bytes(content)
+                    arch_p = write_unique(rfq_archive, fname, content)
+                    fname = arch_p.name
 
                     try:
                         arch_rel = str(arch_p.relative_to(ROOT))
@@ -117,14 +112,13 @@ def fetch_unread(out_dir: Path, archive_base: Optional[Path] = None, database=No
                         ))
             else:
                 fname = f"{prefix}{_safe(subject)}.txt"
-                p = out_dir / fname
                 full_text = header + body
-                p.write_text(full_text, encoding="utf-8")
+                p = write_unique(out_dir, fname, full_text.encode("utf-8"))
                 saved.append(p)
 
                 # Archive copy
-                arch_p = rfq_archive / fname
-                arch_p.write_text(full_text, encoding="utf-8")
+                arch_p = write_unique(rfq_archive, fname, full_text.encode("utf-8"))
+                fname = arch_p.name
 
                 try:
                     arch_rel = str(arch_p.relative_to(ROOT))

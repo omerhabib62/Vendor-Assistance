@@ -15,11 +15,11 @@ import email.header
 import imaplib
 import os
 import re
-import shutil
 from email.message import Message
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.intake.files import safe_filename, write_unique
 from app.mock_db import MockDatabase, QuoteRecord, RFQStatus, db as default_db
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -36,11 +36,6 @@ def extract_rfq_ref(text: str, default: str = DEFAULT_RFQ) -> str:
     if m:
         return m.group(1).upper()
     return default
-
-
-def safe_filename(name: str) -> str:
-    """Sanitize filename."""
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", name)[:80]
 
 
 def get_body_text(msg: Message) -> str:
@@ -64,11 +59,8 @@ def save_quote_to_archive(
     """Save quote file into archive/<rfq_id>/ and return path + QuoteRecord."""
     base = Path(archive_base) if archive_base else ARCHIVE_DIR
     target_dir = base / rfq_id
-    target_dir.mkdir(parents=True, exist_ok=True)
-
-    clean_name = safe_filename(filename)
-    dest_path = target_dir / clean_name
-    dest_path.write_bytes(source_bytes)
+    dest_path = write_unique(target_dir, filename, source_bytes)
+    clean_name = dest_path.name
 
     try:
         rel_path = str(dest_path.relative_to(ROOT))

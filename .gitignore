@@ -5,5 +5,6 @@ runs/*
 !runs/.gitkeep
 archive/*
 !archive/.gitkeep
+data/mock_db.json
 .env
 EXTRACTION_MODE=*
