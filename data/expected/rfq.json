@@ -1,0 +1,38 @@
+{
+  "rfq_ref": "RFQ-SWH-2026-014",
+  "buyer": "Saahil Welfare Hospital",
+  "rfq_date": "2026-12-01",
+  "currency": "PKR",
+  "items": [
+    {
+      "item_no": 1,
+      "description": "Surgical gloves, latex, powder-free, size 7.5",
+      "unit": "Box of 100",
+      "quantity": 200
+    },
+    {
+      "item_no": 2,
+      "description": "Disposable syringe 5 ml with needle",
+      "unit": "Box of 100",
+      "quantity": 150
+    },
+    {
+      "item_no": 3,
+      "description": "Face mask, 3-ply, ear-loop",
+      "unit": "Box of 50",
+      "quantity": 300
+    },
+    {
+      "item_no": 4,
+      "description": "Hand sanitizer, 70% alcohol, 500 ml",
+      "unit": "Bottle",
+      "quantity": 120
+    },
+    {
+      "item_no": 5,
+      "description": "Gauze roll, 10 cm x 4 m",
+      "unit": "Roll",
+      "quantity": 400
+    }
+  ]
+}

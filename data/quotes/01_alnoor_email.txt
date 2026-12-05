@@ -1,0 +1,27 @@
+From: Al-Noor Medical Traders <sales@alnoor-medical.example>
+To: procurement@saahil-hospital.example
+Date: Thu, 3 Dec 2026 16:42:00 +0500
+Subject: RE: RFQ-SWH-2026-014 - Request for Quotation: Medical Consumables
+
+AoA Sir,
+
+With reference to your RFQ-SWH-2026-014, please find our rates below.
+Our quotation ref: ANMT/Q/1187, dated 03-12-2026.
+
+1) Latex surgical gloves PF 7.5 (100/box) - 200 Box @ Rs. 2,450 = Rs. 490,000
+2) Syringe 5cc disposable w/ needle (100/box) - 150 Box @ Rs. 1,850 = Rs. 277,500
+3) 3-ply face mask earloop (50/box) - 300 Box @ Rs. 620 = Rs. 186,000
+4) Hand sanitizer 500ml 70% alcohol - 120 Bottle @ Rs. 780 = Rs. 93,600
+5) Gauze roll 10cm x 4m - 400 Roll @ Rs. 95 = Rs. 38,000
+
+Total: Rs. 1,085,100/- (inclusive of GST)
+
+Payment: 30 days after delivery
+Delivery: 7 working days from PO
+Validity: 30 days
+
+Regards,
+Imran
+Al-Noor Medical Traders, Karachi
+
+[Synthetic demo data. Organisation is fictional.]

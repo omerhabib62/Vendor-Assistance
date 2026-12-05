@@ -1,0 +1,60 @@
+{
+  "supplier_name": "Al-Noor Medical Traders",
+  "supplier_email": "sales@alnoor-medical.example",
+  "quote_ref": "ANMT/Q/1187",
+  "quote_date": "2026-12-03",
+  "rfq_ref": "RFQ-SWH-2026-014",
+  "currency": "PKR",
+  "line_items": [
+    {
+      "line_no": 1,
+      "description": "Latex surgical gloves PF 7.5 (100/box)",
+      "rfq_item_no": 1,
+      "quantity": 200,
+      "unit": "Box",
+      "unit_price": 2450,
+      "line_total": 490000
+    },
+    {
+      "line_no": 2,
+      "description": "Syringe 5cc disposable w/ needle (100/box)",
+      "rfq_item_no": 2,
+      "quantity": 150,
+      "unit": "Box",
+      "unit_price": 1850,
+      "line_total": 277500
+    },
+    {
+      "line_no": 3,
+      "description": "3-ply face mask earloop (50/box)",
+      "rfq_item_no": 3,
+      "quantity": 300,
+      "unit": "Box",
+      "unit_price": 620,
+      "line_total": 186000
+    },
+    {
+      "line_no": 4,
+      "description": "Hand sanitizer 500ml 70% alcohol",
+      "rfq_item_no": 4,
+      "quantity": 120,
+      "unit": "Bottle",
+      "unit_price": 780,
+      "line_total": 93600
+    },
+    {
+      "line_no": 5,
+      "description": "Gauze roll 10cm x 4m",
+      "rfq_item_no": 5,
+      "quantity": 400,
+      "unit": "Roll",
+      "unit_price": 95,
+      "line_total": 38000
+    }
+  ],
+  "tax_inclusive": true,
+  "payment_terms": "30 days after delivery",
+  "delivery_terms": "7 working days from PO",
+  "validity": "30 days",
+  "stated_total": 1085100
+}

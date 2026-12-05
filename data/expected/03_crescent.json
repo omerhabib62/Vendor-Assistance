@@ -1,0 +1,51 @@
+{
+  "supplier_name": "Crescent Pharma Distributors",
+  "supplier_email": "info@crescent-pharma.example",
+  "quote_ref": "CPD-Q-2291",
+  "quote_date": "2026-12-04",
+  "rfq_ref": "RFQ-SWH-2026-014",
+  "currency": "PKR",
+  "line_items": [
+    {
+      "line_no": 1,
+      "description": "Gloves latex surgical PF size 7.5, box 100",
+      "rfq_item_no": 1,
+      "quantity": 200,
+      "unit": "Box",
+      "unit_price": 2300,
+      "line_total": 460000
+    },
+    {
+      "line_no": 2,
+      "description": "Syringe 5 ml disposable, box 100",
+      "rfq_item_no": 2,
+      "quantity": 150,
+      "unit": "Box",
+      "unit_price": 1800,
+      "line_total": 270000
+    },
+    {
+      "line_no": 3,
+      "description": "Mask 3-ply earloop, box 50",
+      "rfq_item_no": 3,
+      "quantity": 300,
+      "unit": "Box",
+      "unit_price": 640,
+      "line_total": 192000
+    },
+    {
+      "line_no": 4,
+      "description": "Sanitizer 500 ml",
+      "rfq_item_no": 4,
+      "quantity": 120,
+      "unit": "Bottle",
+      "unit_price": 760,
+      "line_total": 91200
+    }
+  ],
+  "tax_inclusive": true,
+  "payment_terms": null,
+  "delivery_terms": "5 days",
+  "validity": "30 days",
+  "stated_total": 1031200
+}

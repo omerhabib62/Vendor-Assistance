@@ -1,0 +1,60 @@
+{
+  "supplier_name": "MedLine Surgical Supplies",
+  "supplier_email": "quotes@medline-surgical.example",
+  "quote_ref": "MSS-2026-0452",
+  "quote_date": "2026-12-04",
+  "rfq_ref": "RFQ-SWH-2026-014",
+  "currency": "PKR",
+  "line_items": [
+    {
+      "line_no": 1,
+      "description": "Surgical Gloves Latex PF Size 7.5 - Box/100",
+      "rfq_item_no": 1,
+      "quantity": 200,
+      "unit": "Box",
+      "unit_price": 2380,
+      "line_total": 476000
+    },
+    {
+      "line_no": 2,
+      "description": "Disposable Syringe 5ml with Needle - Box/100",
+      "rfq_item_no": 2,
+      "quantity": 150,
+      "unit": "Box",
+      "unit_price": 1900,
+      "line_total": 285000
+    },
+    {
+      "line_no": 3,
+      "description": "Face Mask 3 Ply Ear Loop - Box/50",
+      "rfq_item_no": 3,
+      "quantity": 300,
+      "unit": "Box",
+      "unit_price": 590,
+      "line_total": 177000
+    },
+    {
+      "line_no": 4,
+      "description": "Hand Sanitizer 500ml (70% Alcohol)",
+      "rfq_item_no": 4,
+      "quantity": 120,
+      "unit": "Bottle",
+      "unit_price": 810,
+      "line_total": 97200
+    },
+    {
+      "line_no": 5,
+      "description": "Gauze Roll 10cm x 4m",
+      "rfq_item_no": 5,
+      "quantity": 400,
+      "unit": "Roll",
+      "unit_price": 90,
+      "line_total": 36000
+    }
+  ],
+  "tax_inclusive": true,
+  "payment_terms": "50% advance, 50% on delivery",
+  "delivery_terms": "10 days from PO",
+  "validity": "15 days",
+  "stated_total": 1071200
+}

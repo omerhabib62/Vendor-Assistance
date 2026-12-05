@@ -1,0 +1,75 @@
+{
+  "$defs": {
+    "RfqItem": {
+      "additionalProperties": false,
+      "properties": {
+        "item_no": {
+          "title": "Item No",
+          "type": "integer"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "number"
+        }
+      },
+      "required": [
+        "item_no",
+        "description",
+        "unit",
+        "quantity"
+      ],
+      "title": "RfqItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "rfq_ref": {
+      "title": "Rfq Ref",
+      "type": "string"
+    },
+    "buyer": {
+      "title": "Buyer",
+      "type": "string"
+    },
+    "rfq_date": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rfq Date"
+    },
+    "currency": {
+      "title": "Currency",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/RfqItem"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "rfq_ref",
+    "buyer",
+    "currency",
+    "items"
+  ],
+  "title": "Rfq",
+  "type": "object"
+}

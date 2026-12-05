@@ -1,0 +1,34 @@
+From: Procurement Office <procurement@saahil-hospital.example>
+To: quotes@vendor-assist.example
+Date: Tue, 1 Dec 2026 10:05:00 +0500
+Subject: RFQ-SWH-2026-014 - Request for Quotation: Medical Consumables
+
+Dear Supplier,
+
+Saahil Welfare Hospital invites your quotation for the items below.
+
+RFQ No: RFQ-SWH-2026-014
+RFQ Date: 01-12-2026
+Last date for quotations: 08-12-2026, 3:00 PM
+Currency: PKR
+Delivery to: Central Store, Saahil Welfare Hospital, Korangi, Karachi
+
+S.No | Item                                          | Unit         | Qty
+1    | Surgical gloves, latex, powder-free, size 7.5  | Box of 100   | 200
+2    | Disposable syringe 5 ml with needle            | Box of 100   | 150
+3    | Face mask, 3-ply, ear-loop                     | Box of 50    | 300
+4    | Hand sanitizer, 70% alcohol, 500 ml            | Bottle       | 120
+5    | Gauze roll, 10 cm x 4 m                        | Roll         | 400
+
+Please quote:
+- Unit price and line total for each item, inclusive of GST
+- Grand total
+- Payment terms
+- Delivery period
+- Quotation validity
+
+Regards,
+Procurement Office
+Saahil Welfare Hospital
+
+[Synthetic demo data. Organisation is fictional.]
