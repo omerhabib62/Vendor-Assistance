@@ -10,6 +10,20 @@ inbox/folder ──> read_text (pdfplumber for PDFs) ──> local model (Ollama
    ──> web screen ──> officer clicks Approve ──> recorded in runs/<id>.json. Nothing is sent.
 ```
 
+## Status chain
+`REQUEST_RECEIVED -> RFQ_DRAFTED -> RFQ_SENT -> QUOTES_RECEIVED -> COMPARED -> PO_APPROVED`
+One record per purchase request in the mock database (`app/mock_db.py`, `data/mock_db.json`, seeded from
+`data/mock_db.example.json`). No step can be skipped. RFQ_SENT means a person confirmed they sent it.
+
+| Step | Endpoint |
+|---|---|
+| draft / edit RFQ | `POST` / `PUT /api/flow/{pr}/draft` |
+| mark sent | `POST /api/flow/{pr}/sent` |
+| collect quotes | `POST /api/flow/{pr}/collect?source=sample` or `imap` |
+| compare | `POST /api/flow/{pr}/compare` |
+| approve | `POST /api/runs/{id}/approve` |
+| Excel statement | `GET /api/runs/{id}/export.xlsx` |
+
 ## Hard rules
 1. The model only **reads**. It never calculates, ranks or decides. All arithmetic is in `app/engine/compare.py`.
 2. Model output must validate against `schemas/quote.schema.json` (generated from `app/models.py`). Invalid → one retry → error shown.

@@ -18,7 +18,7 @@ pytest -q
 set EXTRACTION_MODE=fixture
 uvicorn app.api:app --reload
 ```
-Open http://localhost:8000 and click **Process sample inbox**.
+Open http://localhost:8000, keep PR-2026-101 selected and press the buttons in order: draft RFQ, mark as sent, collect sample quotes, compare, approve. **Reset demo data** starts over.
 
 ### With the local model
 1. Install Ollama for Windows from ollama.com

@@ -4,13 +4,13 @@ from xml.etree import ElementTree
 
 from app import api
 from app.export.xlsx import build_comparative_workbook
-from app.extract import extractor
 
 
-def test_workbook_matches_run(monkeypatch, tmp_path):
-    monkeypatch.setattr(extractor, "MODE", "fixture")
-    monkeypatch.setattr(api, "RUNS", tmp_path)
-    run = api.run_pipeline(api.SAMPLE)
+def test_workbook_matches_run(sandbox):
+    api.flow_draft("PR-2026-101")
+    api.flow_sent("PR-2026-101")
+    api.flow_collect("PR-2026-101", "sample")
+    run = api.flow_compare("PR-2026-101")
     z = zipfile.ZipFile(io.BytesIO(build_comparative_workbook(run)))
     for name in z.namelist():
         ElementTree.fromstring(z.read(name))  # every part is well-formed

@@ -99,7 +99,9 @@ def _styles_xml() -> str:
     return (f'<styleSheet xmlns="{NS}"><fonts count="{len(FONTS)}">{fonts}</fonts>'
             f'<fills count="{len(FILLS) + 1}">{fills}</fills><borders count="2">{borders}</borders>'
             '<cellStyleXfs count="1"><xf/></cellStyleXfs>'
-            f'<cellXfs count="{len(STYLES)}">{xfs}</cellXfs></styleSheet>')
+            f'<cellXfs count="{len(STYLES)}">{xfs}</cellXfs>'
+            '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+            '</styleSheet>')
 
 
 def _package(sheets: list[Sheet]) -> bytes:

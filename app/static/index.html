@@ -39,6 +39,13 @@
   .muted { color:var(--muted); font-size:12px; }
   ul.flags { margin:0; padding-left:18px; }
   ul.flags li { margin-bottom:4px; }
+  .chain { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .stage { padding:5px 10px; border:1px dashed var(--line); border-radius:6px; font-size:12px; font-weight:600; color:var(--muted); }
+  .stage.done { border-style:solid; background:var(--low); color:var(--lowink); }
+  .stage.current { border:2px solid var(--acc); color:var(--acc); }
+  textarea { width:100%; min-height:300px; font:12px/1.45 Consolas, monospace; border:1px solid var(--line); border-radius:6px; padding:10px; }
+  select, input[type=text] { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  ul.history { margin:8px 0 0; padding-left:18px; color:var(--muted); font-size:12px; }
 </style>
 </head>
 <body>
@@ -48,22 +55,49 @@
 </header>
 <main>
   <div class="bar">
-    <button class="primary" id="btnSample">Process sample inbox</button>
-    <input type="file" id="files" multiple accept=".txt,.eml,.pdf">
-    <button id="btnUpload">Process uploaded files</button>
-    <span id="status"></span>
+    <label>Purchase request <select id="pr"></select></label>
+    <button id="btnReset">Reset demo data</button>
+    <span id="status" role="status"></span>
+  </div>
+  <div class="card">
+    <h2>RFQ status</h2>
+    <div class="chain" id="chain"></div>
+    <div class="bar">
+      <button id="btnDraft">1. Draft RFQ</button>
+      <button id="btnSent">2. Mark RFQ as sent</button>
+      <button id="btnCollect">3. Collect sample quotes</button>
+      <button id="btnImap">3. Collect from Gmail</button>
+      <button id="btnCompare">4. Compare quotes</button>
+      <button id="btnApprove">5. Approve PO</button>
+    </div>
+    <div id="info"></div>
+    <div id="draftBox" hidden>
+      <p class="muted">Draft only. The app never sends email: copy it, send it from your own mail app, then mark it as sent.</p>
+      <textarea id="draft" aria-label="RFQ email draft"></textarea>
+      <div class="bar"><button id="btnSave">Save edits</button><button id="btnCopy">Copy email</button></div>
+    </div>
+    <ul class="history" id="history"></ul>
   </div>
   <div id="out"></div>
+  <details class="card"><summary>Compare other files (an RFQ that is not in the list above)</summary>
+    <div class="bar" style="margin:10px 0 0">
+      <input type="file" id="files" multiple accept=".txt,.eml,.pdf">
+      <button id="btnUpload">Process uploaded files</button>
+    </div>
+  </details>
 </main>
 <script>
 const $ = s => document.querySelector(s);
 const fmt = n => n == null ? "—" : Number(n).toLocaleString("en-PK", {maximumFractionDigits: 2});
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let run = null;
+let run = null, flow = null, selected = null;
+
+const current = () => flow.requests.find(r => r.pr_number === selected);
 
 function busy(on, msg) {
-  for (const b of document.querySelectorAll("button")) b.disabled = on;
+  for (const b of document.querySelectorAll("button, select")) b.disabled = on;
   $("#status").textContent = msg || "";
+  if (!on && flow) { drawFlow(); }
 }
 
 async function call(url, opts) {
@@ -72,28 +106,95 @@ async function call(url, opts) {
   return r.json();
 }
 
-$("#btnSample").onclick = async () => {
-  busy(true, "Reading inbox and extracting quotes with the local model…");
-  const t0 = performance.now();
-  try { run = await call("/api/runs/sample", {method: "POST"}); render();
-        busy(false, `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s. Run ${run.run_id}`); }
-  catch (e) { busy(false, "Error: " + e.message); }
+async function refresh() {
+  flow = await call("/api/flow");
+  if (!current()) selected = flow.requests[0]?.pr_number;
+  drawFlow();
+}
+
+async function showCurrentRun() {
+  const id = current()?.comparison?.run_id;
+  run = null;
+  $("#out").innerHTML = "";
+  if (id) { try { run = await call(`/api/runs/${id}`); render(); } catch (e) { $("#status").textContent = "Saved run not found: " + id; } }
+  drawFlow();
+}
+
+function drawFlow() {
+  const r = current();
+  if (!r) return;
+  $("#pr").innerHTML = flow.requests.map(x => `<option value="${esc(x.pr_number)}" ${x.pr_number === selected ? "selected" : ""}>${esc(x.pr_number)} · ${esc(x.department)} · ${esc(x.status)}</option>`).join("");
+  const at = flow.stages.indexOf(r.status);
+  $("#chain").innerHTML = flow.stages.map((s, i) => `<span class="stage ${i < at || r.status === "PO_APPROVED" ? "done" : i === at ? "current" : ""}">${s}</span>`).join("");
+  const waiting = r.status === "QUOTES_RECEIVED", compared = r.status === "COMPARED";
+  const allow = {
+    btnDraft: r.status === "REQUEST_RECEIVED" && r.approved,
+    btnSent: r.status === "RFQ_DRAFTED",
+    btnCollect: (r.status === "RFQ_SENT" || waiting) && r.has_sample_quotes,
+    btnImap: r.status === "RFQ_SENT" || waiting,
+    btnCompare: waiting || compared,
+    btnApprove: compared && !!run?.result.draft_po && run.run_id === r.comparison?.run_id,
+  };
+  const next = Object.keys(allow).find(k => allow[k] && !(compared && k === "btnCompare"));
+  for (const [id, ok] of Object.entries(allow)) {
+    $("#" + id).disabled = !ok;
+    $("#" + id).className = id === next ? "primary" : "";
+  }
+  const c = r.comparison, a = r.approval;
+  let info = `<p><b>${esc(r.rfq_id || "No RFQ number yet")}</b> · ${esc(r.title)} · ${r.items.length} item(s) · ${r.number_of_quotes_received} quote(s) received</p>`;
+  if (!r.approved) info += `<p class="flag warning">This purchase request is not approved, so no RFQ can be drafted.</p>`;
+  if (c) info += `<p>Compared: ${c.supplier ? `rank 1 <b>${esc(c.supplier)}</b>, ${esc(c.currency)} ${fmt(c.total)}` : "no eligible supplier"}</p>`;
+  if (a) info += `<p>PO approved by <b>${esc(a.approver)}</b> at ${esc(a.at)}. Not sent: the officer sends it.</p>`;
+  $("#info").innerHTML = info;
+  const drafting = r.status === "RFQ_DRAFTED";
+  $("#draftBox").hidden = !drafting;
+  if (drafting && $("#draft").dataset.pr !== r.pr_number) { $("#draft").value = r.draft_text || ""; $("#draft").dataset.pr = r.pr_number; }
+  if (!drafting) delete $("#draft").dataset.pr;
+  for (const id of ["btnSave", "btnCopy"]) $("#" + id).disabled = !drafting;
+  $("#history").innerHTML = r.history.map(h => `<li>${esc(h.at)} · <b>${esc(h.status)}</b> · ${esc(h.note)}</li>`).join("");
+}
+
+async function step(message, work, done) {
+  busy(true, message);
+  let result = done;
+  try { await work(); } catch (e) { result = "Error: " + e.message; }
+  try { await refresh(); } catch (e) { result = "Error: " + e.message; }
+  busy(false, result);
+}
+
+const url = path => `/api/flow/${encodeURIComponent(selected)}/${path}`;
+const saveDraft = () => call(url("draft"), {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: $("#draft").value})});
+
+$("#pr").onchange = () => { selected = $("#pr").value; $("#status").textContent = ""; showCurrentRun(); };
+$("#btnDraft").onclick = () => step("Drafting RFQ…", () => call(url("draft"), {method: "POST"}), "RFQ drafted. Nothing was sent.");
+$("#btnSave").onclick = () => step("Saving…", saveDraft, "Draft saved.");
+$("#btnCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("#draft").value); $("#status").textContent = "Email copied."; }
+  catch (e) { $("#draft").select(); $("#status").textContent = "Press Ctrl+C to copy the selected text."; }
+};
+$("#btnSent").onclick = () => {
+  if (!confirm("Have you sent this RFQ to the suppliers yourself? The app does not send it.")) return;
+  step("Recording…", async () => { await saveDraft(); await call(url("sent"), {method: "POST"}); }, "Marked as sent.");
+};
+$("#btnCollect").onclick = () => step("Collecting sample quotes…", () => call(url("collect?source=sample"), {method: "POST"}), "Quotes saved to the archive.");
+$("#btnImap").onclick = () => step("Reading Gmail…", () => call(url("collect?source=imap"), {method: "POST"}), "Quotes saved to the archive.");
+$("#btnCompare").onclick = () => step("Reading the documents and comparing…", async () => { run = await call(url("compare"), {method: "POST"}); render(); }, "Comparison ready.");
+$("#btnApprove").onclick = () => approve();
+$("#btnReset").onclick = () => {
+  if (!confirm("Reset all requests to REQUEST_RECEIVED?")) return;
+  step("Resetting…", async () => { await call("/api/flow/reset", {method: "POST"}); run = null; $("#out").innerHTML = ""; }, "Demo data reset.");
 };
 
-$("#btnUpload").onclick = async () => {
+$("#btnUpload").onclick = () => {
   const files = $("#files").files;
   if (!files.length) { $("#status").textContent = "Pick the RFQ (file name starting with rfq) and quote files."; return; }
   const fd = new FormData();
   for (const f of files) fd.append("files", f);
-  busy(true, "Extracting with the local model…");
-  try { run = await call("/api/runs/upload", {method: "POST", body: fd}); render(); busy(false, "Run " + run.run_id); }
-  catch (e) { busy(false, "Error: " + e.message); }
+  step("Extracting…", async () => { run = await call("/api/runs/upload", {method: "POST", body: fd}); render(); }, "Comparison ready.");
 };
 
-async function approve() {
-  busy(true, "Approving…");
-  try { run = await call(`/api/runs/${run.run_id}/approve`, {method: "POST"}); render(); busy(false, "PO approved. Not sent."); }
-  catch (e) { busy(false, "Error: " + e.message); }
+function approve() {
+  step("Approving…", async () => { run = await call(`/api/runs/${run.run_id}/approve`, {method: "POST"}); render(); }, "PO approved. Not sent.");
 }
 
 function flagsHtml(list) {
@@ -106,7 +207,7 @@ function render() {
   $("#rfqinfo").textContent = `${rfq.rfq_ref} · ${rfq.buyer} · ${r.currency} · ${names.length} quotes`;
   const flagsFor = (s, pred) => r.flags.filter(f => f.supplier === s && pred(f));
 
-  let h = `<div class="card"><h2>Comparative statement</h2><table><thead><tr>
+  let h = `<div class="card"><h2>Comparative statement</h2><p><a href="/api/runs/${esc(run.run_id)}/export.xlsx">Download Excel (.xlsx)</a></p><table><thead><tr>
     <th rowspan="2">S.No</th><th rowspan="2">Item</th><th rowspan="2">Unit</th><th rowspan="2" class="num">Qty</th>`;
   for (const n of names) h += `<th colspan="2">${esc(n)}</th>`;
   h += `</tr><tr>`;
@@ -153,6 +254,9 @@ function render() {
   h += `<p class="muted">Audit trail: <a href="/api/runs/${esc(run.run_id)}" target="_blank">run ${esc(run.run_id)}</a> (file hashes, raw model output, approval).</p></div></div>`;
   $("#out").innerHTML = h;
 }
+
+refresh().then(() => { selected = selected || flow.requests[0].pr_number; return showCurrentRun(); })
+  .catch(e => $("#status").textContent = "Error: " + e.message);
 </script>
 </body>
 </html>
