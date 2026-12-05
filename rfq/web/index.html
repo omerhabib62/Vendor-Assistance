@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RFQ Workflow</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#14213d;--mute:#5b6b82;--line:#d9e1ea;--accent:#0b7a6b;--soft:#dff3ef;--warn:#fff1d6;--warnink:#8a5a00;--sel:#e8eef8;--onacc:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1522;--panel:#162032;--ink:#e6edf7;--mute:#92a3bb;--line:#26334a;--accent:#4cc9b4;--soft:#12403a;--warn:#3d2f10;--warnink:#f2c96b;--sel:#1d2b45;--onacc:#07201c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1522;--panel:#162032;--ink:#e6edf7;--mute:#92a3bb;--line:#26334a;--accent:#4cc9b4;--soft:#12403a;--warn:#3d2f10;--warnink:#f2c96b;--sel:#1d2b45;--onacc:#07201c;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5}
+.wrap{max-width:1040px;margin:0 auto;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:22px;margin:0}
+.sub{color:var(--mute);font-size:13.5px;margin:2px 0 0}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--onacc)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.row:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.flow{display:flex;gap:0;overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.st{flex:1;min-width:132px;padding:8px 10px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--mute);border:1px dashed var(--line);margin-right:8px;text-align:center}
+.st:last-child{margin-right:0}
+.st.mine{color:var(--accent);background:var(--soft);border:1px solid var(--accent)}
+.st small{display:block;font-weight:500;font-size:11.5px;margin-top:2px}
+.grid{display:grid;grid-template-columns:360px 1fr;gap:16px;margin-top:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.panel h2{font-size:15px;margin:0 0 10px}
+.row{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;cursor:pointer}
+.row[aria-current="true"]{background:var(--sel);border-color:var(--accent)}
+.row b{display:block}
+.row span.m{color:var(--mute);font-size:12.5px}
+.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--sel);color:var(--mute);margin-top:4px}
+.chip.mine{background:var(--soft);color:var(--accent)}
+.chip.wait{background:var(--warn);color:var(--warnink)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:13px}
+td.n,th.n{text-align:right}
+textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Consolas,Menlo,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;resize:vertical}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.note{background:var(--warn);color:var(--warnink);border-radius:8px;padding:10px 12px;font-size:13.5px;margin:10px 0}
+.ok{background:var(--soft);color:var(--accent)}
+.log{margin:14px 0 0;padding-left:18px;color:var(--mute);font-size:13px}
+.empty{color:var(--mute)}
+@media (max-width:820px){.grid{grid-template-columns:1fr}.wrap{padding:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <div><h1>RFQ Workflow</h1><p class="sub">Mock data. Your step is highlighted: draft the RFQ, then mark it sent.</p></div>
+  <div><button class="btn" id="reset">Reset mock data</button> <button class="btn" id="theme">Toggle theme</button></div>
+ </header>
+ <div class="flow" id="flow"></div>
+ <div class="grid">
+  <section class="panel"><h2>Purchase requests</h2><div id="list"></div></section>
+  <section class="panel" id="detail"></section>
+ </div>
+</div>
+<script>
+const STAGES=["REQUEST_RECEIVED","RFQ_DRAFTED","RFQ_SENT","QUOTES_RECEIVED","COMPARED","PO_APPROVED"];
+const MINE=["RFQ_DRAFTED","RFQ_SENT"];
+const CO={name:"Karachi Tech Labs",sender:"Areeba Khan",title:"Procurement Officer",email:"procurement@kttlabs.example",phone:"+92 300 1234567",loc:"Karachi Office, Block 7"};
+const SUP={IT:["sales@techno.example","info@bright.example","quote@metroit.example"],Stationery:["orders@paperhub.example"]};
+const seed=()=>[
+ {pr:"PR-2026-087",dept:"IT Department",cat:"IT",status:"REQUEST_RECEIVED",cur:"PKR",rfq:null,log:["Request received from IT Department"],
+  items:[["Laptop 14 inch (Core i5, 16GB, 512GB SSD)","pcs",10],["Wireless mouse","pcs",10],["Laptop bag 15 inch","pcs",10]]},
+ {pr:"PR-2026-088",dept:"Admin",cat:"Stationery",status:"REQUEST_RECEIVED",cur:"PKR",rfq:null,log:["Request received from Admin"],
+  items:[["A4 paper, 80gsm","boxes",40]]},
+ {pr:"PR-2026-080",dept:"Finance",cat:"IT",status:"RFQ_SENT",cur:"PKR",log:["Request received from Finance","RFQ-2026-014 drafted","RFQ-2026-014 sent"],
+  rfq:{no:"RFQ-2026-014",body:"(sent earlier)",sentAt:"01 Dec 2026"},items:[["Printer toner","pcs",6]]},
+ {pr:"PR-2026-075",dept:"HR",cat:"IT",status:"QUOTES_RECEIVED",cur:"PKR",log:["Quotes received from 3 suppliers"],
+  rfq:{no:"RFQ-2026-012",body:"(sent earlier)",sentAt:"20 Nov 2026"},items:[["Webcam HD","pcs",8]]}
+];
+let data=seed(),sel=0,confirming=false,msg="";
+const $=id=>document.getElementById(id);
+const fd=d=>d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function nextNo(){const n=data.map(r=>r.rfq?+r.rfq.no.split("-")[2]:0);return "RFQ-"+new Date().getFullYear()+"-"+String(Math.max(...n,14)+1).padStart(3,"0")}
+function buildEmail(r,no){
+ const today=new Date(),due=new Date(today.getTime()+7*864e5);
+ const rows=r.items.map((it,i)=>`${String(i+1).padEnd(3)}${it[0].slice(0,44).padEnd(46)}${it[1].padEnd(8)}${String(it[2]).padStart(5)}`).join("\n");
+ return `To: ${SUP[r.cat].join(", ")}
+Subject: Request for Quotation ${no} - ${r.items.map(i=>i[0].split(" (")[0]).join(", ").slice(0,70)}
+
+Dear Supplier,
+
+${CO.name} invites you to submit a quotation for the items listed below.
+
+RFQ Number : ${no}
+Date       : ${fd(today)}
+Department : ${r.dept}
+Reference  : ${r.pr}
+Currency   : ${r.cur}
+Deadline   : ${fd(due)}
+
+ITEMS REQUESTED
+${"#".padEnd(3)}${"Description".padEnd(46)}${"Unit".padEnd(8)}${"Qty".padStart(5)}
+${"-".repeat(62)}
+${rows}
+
+PLEASE QUOTE THE FOLLOWING
+  1. Rate (unit price) for each item
+  2. Total price for each item and the grand total
+  3. Payment terms
+  4. Delivery time and delivery terms to ${CO.loc}
+  5. Quotation validity (minimum 30 days)
+
+Please reply to this email with your quotation by ${fd(due)}.
+Quotations received after the deadline may not be considered.
+
+Regards,
+${CO.sender}
+${CO.title}
+${CO.name}
+${CO.email} | ${CO.phone}`;
+}
+function renderFlow(){
+ const r=data[sel];
+ $("flow").innerHTML=STAGES.map(s=>`<div class="st ${MINE.includes(s)?"mine":""}">${s}<small>${MINE.includes(s)?"Your step":s===r.status?"Current":"Teammate"}${s===r.status&&MINE.includes(s)?" · current":""}</small></div>`).join("");
+}
+function chip(s){return `<span class="chip ${MINE.includes(s)||s==="REQUEST_RECEIVED"?"mine":"wait"}">${s}</span>`}
+function renderList(){
+ $("list").innerHTML=data.map((r,i)=>`<button class="row" data-i="${i}" aria-current="${i===sel}"><b>${r.pr}</b><span class="m">${r.dept} · ${r.items.length} item(s)</span><br>${chip(r.status)}</button>`).join("");
+ $("list").querySelectorAll(".row").forEach(b=>b.onclick=()=>{sel=+b.dataset.i;confirming=false;msg="";render()});
+}
+function renderDetail(){
+ const r=data[sel];
+ let h=`<h2>${r.pr} · ${esc(r.dept)}</h2>${chip(r.status)}
+ <table><thead><tr><th>Item</th><th>Unit</th><th class="n">Qty</th></tr></thead><tbody>${r.items.map(i=>`<tr><td>${esc(i[0])}</td><td>${i[1]}</td><td class="n">${i[2]}</td></tr>`).join("")}</tbody></table>`;
+ if(msg)h+=`<div class="note ok">${msg}</div>`;
+ if(r.status==="REQUEST_RECEIVED"){
+  h+=`<p class="empty">Next action: create the RFQ draft from this request. Suppliers (${r.cat}): ${SUP[r.cat].length}.</p><button class="btn primary" id="draft">Draft RFQ</button>`;
+ }else if(r.status==="RFQ_DRAFTED"){
+  h+=`<div class="note">Draft only. Review and edit the email, send it from your own mail app, then mark it as sent.</div>
+  <textarea id="body" aria-label="RFQ email draft">${esc(r.rfq.body)}</textarea>
+  <div class="acts"><button class="btn" id="copy">Copy email</button><button class="btn" id="save">Save edits</button>
+  ${confirming?`<span class="note" style="margin:0">Did you send it to the suppliers?</span><button class="btn primary" id="yes">Yes, mark as sent</button><button class="btn" id="no">Cancel</button>`:`<button class="btn primary" id="sent">Mark as sent</button>`}</div>`;
+ }else if(r.status==="RFQ_SENT"){
+  h+=`<div class="note ok">${r.rfq.no} sent on ${r.rfq.sentAt}. Your part is done. The next owner records the supplier quotes (QUOTES_RECEIVED).</div>`;
+ }else{
+  h+=`<div class="note">This request is past your step (${r.status}). Nothing to do here.</div>`;
+ }
+ h+=`<ul class="log">${r.log.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`;
+ $("detail").innerHTML=h;
+ const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+ on("draft",()=>{const no=nextNo();r.rfq={no,body:buildEmail(r,no)};r.status="RFQ_DRAFTED";r.log.push(`${no} drafted`);msg=`${no} drafted. Status is now RFQ_DRAFTED.`;render()});
+ on("save",()=>{r.rfq.body=$("body").value;msg="Edits saved.";render()});
+ on("copy",async()=>{const t=$("body");try{await navigator.clipboard.writeText(t.value);msg="Email copied."}catch(e){t.select();msg="Press Ctrl+C to copy the selected text."}render()});
+ on("sent",()=>{r.rfq.body=$("body").value;confirming=true;render()});
+ on("no",()=>{confirming=false;render()});
+ on("yes",()=>{r.rfq.sentAt=fd(new Date());r.status="RFQ_SENT";r.log.push(`${r.rfq.no} sent`);confirming=false;msg=`${r.rfq.no} marked as sent. Status is now RFQ_SENT.`;render()});
+}
+function render(){renderFlow();renderList();renderDetail()}
+$("reset").onclick=()=>{data=seed();sel=0;confirming=false;msg="Mock data reset.";render()};
+$("theme").onclick=()=>{const d=document.documentElement;const dark=d.dataset.theme?d.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;d.dataset.theme=dark?"light":"dark"};
+render();
+</script>
+</body>
+</html>
