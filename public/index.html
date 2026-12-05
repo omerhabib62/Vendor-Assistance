@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vendor Assistance</title>
+<meta name="description" content="Comparative statement and draft purchase order generator from emailed RFQ and supplier quotes.">
+<meta property="og:title" content="Vendor Assistance">
+<meta property="og:description" content="Comparative statement and draft purchase order generator from emailed RFQ and supplier quotes.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --bg:#f7f8fa; --low:#dcfce7; --lowink:#166534;
+          --warn:#b45309; --warnbg:#fef3c7; --block:#b42318; --blockbg:#fee4e2; --acc:#1d4ed8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:16px 28px; background:#fff; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  header .sub { color:var(--muted); }
+  main { padding:20px 28px 60px; max-width:1400px; }
+  .bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+  button { font:inherit; padding:8px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button:disabled { opacity:.5; cursor:default; }
+  #status { color:var(--muted); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px; overflow-x:auto; }
+  .card h2 { font-size:15px; margin:0 0 10px; }
+  .card-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+  .card-head h2 { margin:0; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { border:1px solid var(--line); padding:6px 8px; vertical-align:top; text-align:left; }
+  th { background:#f2f4f7; font-weight:600; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  td.low { background:var(--low); color:var(--lowink); font-weight:600; }
+  .flag { display:block; font-size:12px; margin-top:3px; padding:2px 6px; border-radius:4px; text-align:left; font-weight:400; }
+  .flag.warning { background:var(--warnbg); color:var(--warn); }
+  .flag.blocking { background:var(--blockbg); color:var(--block); }
+  .pill { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:600; }
+  .pill.ok { background:var(--low); color:var(--lowink); }
+  .pill.no { background:var(--blockbg); color:var(--block); }
+  .pill.warn { background:var(--warnbg); color:var(--warn); }
+  .pill.neutral { background:#f2f4f7; color:var(--ink); }
+  .grid { display:grid; grid-template-columns: 2fr 1fr; gap:16px; }
+  @media (max-width: 1000px) { .grid { grid-template-columns:1fr; } }
+  .po-head { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .stamp { font-weight:700; letter-spacing:.05em; }
+  .stamp.DRAFT { color:var(--warn); } .stamp.APPROVED { color:var(--lowink); }
+  .muted { color:var(--muted); font-size:12px; }
+  ul.flags { margin:0; padding-left:18px; }
+  ul.flags li { margin-bottom:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vendor Assistance</h1>
+  <span class="sub" id="rfqinfo">Comparative statement from emailed quotes. Runs on this machine.</span>
+</header>
+<main>
+  <div class="bar">
+    <button class="primary" id="btnSample">Process sample inbox</button>
+    <input type="file" id="files" multiple accept=".txt,.eml,.pdf">
+    <button id="btnUpload">Process uploaded files</button>
+    <span id="status"></span>
+  </div>
+  <div class="card" id="archiveCard">
+    <div class="card-head">
+      <h2>RFQ Archive &amp; Mock Database</h2>
+      <div class="bar" style="margin-bottom:0">
+        <button id="btnCollect">Collect replies to archive</button>
+        <button id="btnAddReply">Archive selected quote(s)</button>
+        <button class="primary" id="btnCompareArchive">Compare archived quotes</button>
+      </div>
+    </div>
+    <div id="archiveState" class="muted">Loading mock database…</div>
+  </div>
+  <div id="out"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => n == null ? "—" : Number(n).toLocaleString("en-PK", {maximumFractionDigits: 2});
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let run = null;
+let activeRfqRef = "RFQ-SWH-2026-014";
+
+function busy(on, msg) {
+  for (const b of document.querySelectorAll("button")) b.disabled = on;
+  $("#status").textContent = msg || "";
+}
+
+async function call(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+}
+
+function statusPill(status) {
+  if (status === "COMPARED") return `<span class="pill ok">${esc(status)}</span>`;
+  if (status === "QUOTES_RECEIVED") return `<span class="pill warn">${esc(status)}</span>`;
+  return `<span class="pill neutral">${esc(status)}</span>`;
+}
+
+async function refreshDb() {
+  try {
+    const data = await call("/api/rfqs");
+    const rfqs = data.rfqs || [];
+    if (!rfqs.length) {
+      $("#archiveState").textContent = "No RFQs in mock database.";
+      return;
+    }
+    const current = rfqs.find(r => r.rfq_ref === activeRfqRef) || rfqs[0];
+    activeRfqRef = current.rfq_ref;
+    let html = `<table><thead><tr><th>RFQ Ref</th><th>Buyer</th><th>Status</th><th class="num">Quotes</th><th>Rank 1 Supplier</th><th>Archived Replies</th></tr></thead><tbody>`;
+    for (const r of rfqs) {
+      const replies = (r.archived_replies || []).map(a => `${esc(a.filename)} (${esc(a.source_type)})`).join(", ") || "None yet";
+      html += `<tr>
+        <td><b>${esc(r.rfq_ref)}</b></td>
+        <td>${esc(r.buyer)}</td>
+        <td>${statusPill(r.status)}</td>
+        <td class="num">${r.quote_count}</td>
+        <td>${esc(r.rank_1_supplier || "—")}</td>
+        <td class="muted">${replies}</td>
+      </tr>`;
+    }
+    html += `</tbody></table>`;
+    $("#archiveState").innerHTML = html;
+  } catch (e) {
+    $("#archiveState").textContent = "Database error: " + e.message;
+  }
+}
+
+$("#btnSample").onclick = async () => {
+  busy(true, "Reading inbox and extracting quotes…");
+  const t0 = performance.now();
+  try { run = await call("/api/runs/sample", {method: "POST"}); activeRfqRef = run.rfq.parsed.rfq_ref; render(); await refreshDb();
+        busy(false, `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s. Run ${run.run_id}`); }
+  catch (e) { busy(false, "Error: " + e.message); }
+};
+
+$("#btnUpload").onclick = async () => {
+  const files = $("#files").files;
+  if (!files.length) { $("#status").textContent = "Pick the RFQ (file name starting with rfq) and quote files."; return; }
+  const fd = new FormData();
+  for (const f of files) fd.append("files", f);
+  busy(true, "Extracting uploaded documents…");
+  try { run = await call("/api/runs/upload", {method: "POST", body: fd}); activeRfqRef = run.rfq.parsed.rfq_ref; render(); await refreshDb(); busy(false, "Run " + run.run_id); }
+  catch (e) { busy(false, "Error: " + e.message); }
+};
+
+$("#btnCollect").onclick = async () => {
+  busy(true, `Collecting supplier replies for ${activeRfqRef}…`);
+  try {
+    const res = await call(`/api/rfqs/${encodeURIComponent(activeRfqRef)}/collect`, {method: "POST"});
+    await refreshDb();
+    busy(false, `Archived ${res.replies.length} reply(s) for ${activeRfqRef}. Status: ${res.rfq.status}.`);
+  } catch (e) { busy(false, "Error: " + e.message); }
+};
+
+$("#btnAddReply").onclick = async () => {
+  const files = $("#files").files;
+  if (!files.length) { $("#status").textContent = "Select one or more supplier quote files (.txt, .eml, .pdf) to archive."; return; }
+  const fd = new FormData();
+  for (const f of files) fd.append("files", f);
+  busy(true, `Archiving selected quote(s) under ${activeRfqRef}…`);
+  try {
+    const res = await call(`/api/rfqs/${encodeURIComponent(activeRfqRef)}/replies`, {method: "POST", body: fd});
+    await refreshDb();
+    busy(false, `Archived ${res.replies.length} reply(s) for ${activeRfqRef}. Status: ${res.rfq.status}.`);
+  } catch (e) { busy(false, "Error: " + e.message); }
+};
+
+$("#btnCompareArchive").onclick = async () => {
+  busy(true, `Comparing archived quotes for ${activeRfqRef}…`);
+  const t0 = performance.now();
+  try {
+    run = await call(`/api/rfqs/${encodeURIComponent(activeRfqRef)}/compare`, {method: "POST"});
+    render();
+    await refreshDb();
+    busy(false, `Compared ${run.sources.length} archived quote(s) in ${((performance.now() - t0) / 1000).toFixed(1)} s. Run ${run.run_id}`);
+  } catch (e) { busy(false, "Error: " + e.message); }
+};
+
+async function downloadXlsx() {
+  if (!run) return;
+  busy(true, "Generating comparative statement (.xlsx)…");
+  try {
+    const r = await fetch(`/api/runs/${encodeURIComponent(run.run_id)}/export.xlsx`);
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const safeRef = (run.rfq.parsed.rfq_ref || "statement").replace(/[^A-Za-z0-9._-]+/g, "_");
+    a.href = url;
+    a.download = `comparative-statement-${safeRef}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    busy(false, "Downloaded comparative statement (.xlsx).");
+  } catch (e) { busy(false, "Error: " + e.message); }
+}
+
+async function approve() {
+  busy(true, "Approving…");
+  try { run = await call(`/api/runs/${run.run_id}/approve`, {method: "POST"}); render(); busy(false, "PO approved. Not sent."); }
+  catch (e) { busy(false, "Error: " + e.message); }
+}
+
+function flagsHtml(list) {
+  return list.map(f => `<span class="flag ${f.severity}">${f.severity === "blocking" ? "✖" : "⚠"} ${esc(f.message)}</span>`).join("");
+}
+
+function render() {
+  const r = run.result, sup = r.suppliers, names = sup.map(s => s.supplier);
+  const rfq = run.rfq.parsed;
+  $("#rfqinfo").textContent = `${rfq.rfq_ref} · ${rfq.buyer} · ${r.currency} · ${names.length} quotes`;
+  const flagsFor = (s, pred) => r.flags.filter(f => f.supplier === s && pred(f));
+
+  let h = `<div class="card"><div class="card-head"><h2>Comparative statement</h2>
+    <button id="btnDownloadXlsx" onclick="downloadXlsx()">Download comparative statement (.xlsx)</button></div>
+    <table><thead><tr>
+    <th rowspan="2">S.No</th><th rowspan="2">Item</th><th rowspan="2">Unit</th><th rowspan="2" class="num">Qty</th>`;
+  for (const n of names) h += `<th colspan="2">${esc(n)}</th>`;
+  h += `</tr><tr>`;
+  for (const n of names) h += `<th class="num">Rate</th><th class="num">Amount</th>`;
+  h += `</tr></thead><tbody>`;
+
+  for (const row of r.rows) {
+    h += `<tr><td>${row.item_no}</td><td>${esc(row.description)}</td><td>${esc(row.unit)}</td><td class="num">${fmt(row.quantity)}</td>`;
+    for (const n of names) {
+      const c = row.cells[n], fl = flagsFor(n, f => f.item_no === row.item_no);
+      h += `<td class="num ${c.is_lowest ? "low" : ""}">${fmt(c.unit_price)}${flagsHtml(fl)}</td><td class="num">${fmt(c.amount)}</td>`;
+    }
+    h += `</tr>`;
+  }
+  const sumRow = (label, fn) => {
+    let s = `<tr><th colspan="4">${label}</th>`;
+    for (const x of sup) s += `<td colspan="2" class="num">${fn(x)}</td>`;
+    return s + `</tr>`;
+  };
+  h += sumRow("Total (recomputed)", x => `<b>${fmt(x.recomputed_total)}</b>`);
+  h += sumRow("Total (as quoted)", x => fmt(x.stated_total) + flagsHtml(flagsFor(x.supplier, f => f.field === "total")));
+  h += sumRow("Payment terms", x => esc(x.payment_terms || "—") + flagsHtml(flagsFor(x.supplier, f => f.field === "payment_terms")));
+  h += sumRow("Delivery", x => esc(x.delivery_terms || "—") + flagsHtml(flagsFor(x.supplier, f => f.field === "delivery_terms" || f.field === "currency")));
+  h += sumRow("Validity", x => esc(x.validity || "—"));
+  h += sumRow("Result", x => x.eligible ? `<span class="pill ok">Rank ${x.rank}</span>` : `<span class="pill no">Not eligible</span>`);
+  h += `</tbody></table><p class="muted">Green = lowest rate per item. Totals are recomputed in code at RFQ quantities; the model only reads the documents.</p></div>`;
+
+  h += `<div class="grid"><div class="card"><h2>Draft purchase order</h2>`;
+  const po = r.draft_po;
+  if (!po) h += `<p>No eligible supplier. Nothing to award.</p>`;
+  else {
+    h += `<div class="po-head"><div><b>To:</b> ${esc(po.supplier)}<br><b>From:</b> ${esc(po.buyer)}<br><b>Against:</b> ${esc(po.rfq_ref)}</div>
+      <div class="stamp ${po.status}">${po.status}${po.approved_at ? "<br><span class='muted'>" + esc(po.approved_at) + "</span>" : ""}</div></div>
+      <table><thead><tr><th>S.No</th><th>Item</th><th>Unit</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>`;
+    for (const l of po.lines) h += `<tr><td>${l.item_no}</td><td>${esc(l.description)}</td><td>${esc(l.unit)}</td><td class="num">${fmt(l.quantity)}</td><td class="num">${fmt(l.unit_price)}</td><td class="num">${fmt(l.amount)}</td></tr>`;
+    h += `<tr><th colspan="5">Total (${esc(po.currency)})</th><td class="num"><b>${fmt(po.total)}</b></td></tr></tbody></table>
+      <p><b>Payment:</b> ${esc(po.payment_terms || "—")} · <b>Delivery:</b> ${esc(po.delivery_terms || "—")}</p>`;
+    h += po.status === "DRAFT"
+      ? `<button class="primary" onclick="approve()">Approve PO</button> <span class="muted">Approving records it in the audit file. Nothing is emailed.</span>`
+      : `<p class="muted">Approved by ${esc(run.approval.by)}. Not sent: the officer sends the PO.</p>`;
+  }
+  h += `</div><div class="card"><h2>Flags (${r.flags.length})</h2>`;
+  h += r.flags.length ? `<ul class="flags">${r.flags.map(f => `<li><b>${esc(f.supplier)}</b>: <span class="flag ${f.severity}" style="display:inline">${esc(f.code)}</span> ${esc(f.message)}</li>`).join("")}</ul>` : `<p>No issues found.</p>`;
+  h += `<p class="muted">Audit trail: <a href="/api/runs/${esc(run.run_id)}" target="_blank">run ${esc(run.run_id)}</a> (file hashes, raw model output, approval).</p></div></div>`;
+  $("#out").innerHTML = h;
+}
+
+refreshDb();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "Vendor Assistance",
+  "description": "Comparative statement and draft purchase order generator from emailed RFQ and supplier quotes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
