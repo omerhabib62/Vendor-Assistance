@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vendor-assist"
+version = "0.1.0"
+description = "Milestone A: requisition -> RFQ, supplier quotes -> matched quotes"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.6",
+    "google-genai>=1.0",
+    "pdfplumber>=0.11",
+    "pypdf>=4.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0", "reportlab>=4.0"]
+
+[project.scripts]
+vendor-assist = "vendor_assist.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["vendor_assist*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "live: requires GEMINI_API_KEY and network access; skipped by default",
+]

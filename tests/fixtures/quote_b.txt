@@ -1,0 +1,20 @@
+From: Karachi Traders <sales@karachitraders.example>
+Subject: Quotation for your furniture enquiry
+
+Dear Sir,
+
+Thank you for your enquiry. We are pleased to quote as follows:
+
+Executive chairs: 18 pcs @ Rs. 8,000/- each
+Office desks: 10 pcs @ Rs. 21,500/- each
+Delivery charges: Rs. 5,000/- (one time)
+
+We have not quoted for printers as we do not stock them.
+
+Total: Rs. 359,000/-
+Payment: 50% advance, balance on delivery
+Delivery: within 21 days
+Validity: 15 days
+
+Best regards,
+Karachi Traders

@@ -1,0 +1,25 @@
+From: Ayesha Khan <ayesha.khan@example.org>
+To: Procurement <procurement@example.org>
+Cc: Facilities <facilities@example.org>
+Subject: Requisition - second floor fit-out (furniture + printers)
+
+Hi procurement team,
+
+We need to furnish the new second floor before the team moves in. Could you
+please arrange quotations for the following:
+
+- 20 office chairs (standard ergonomic, black mesh back)
+- 10 office desks, 4ft, with two drawers
+- 5 printers (A4 laser, network-ready)
+
+Budget is in PKR. Delivery should be to our Karachi office: 2nd Floor,
+Suite 201, Business Avenue, Shahrah-e-Faisal.
+
+We will confirm the delivery date separately once the floor is ready - please
+don't hold up the quotes for that.
+
+Ask suppliers to include their payment terms. Let me know if you need
+anything else.
+
+Thanks,
+Ayesha
